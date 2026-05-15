@@ -127,16 +127,19 @@ workspace.ChildAdded:Connect(function(v)
     end
 end)
 
--- [[ 4. 이동 및 자동 획득 (기존 유지) ]] --
+-- [[ 4. 이동 및 자동 획득 (스핀 로직만 수정됨) ]] --
 Tabs.Movement:AddToggle("FlyToggle", { Title = "비행 기능 (Fly)", Default = false }):OnChanged(function(v) FlyEnabled = v end)
 Tabs.Movement:AddSlider("FlySlider", { Title = "비행 속도", Min = 1, Max = 5000, Default = 50, Rounding = 0, Callback = function(v) FlySpeed = v end })
 Tabs.Movement:AddToggle("SpinToggle", { Title = "스핀 봇", Default = false }):OnChanged(function(v) SpinEnabled = v end)
 
 rs.RenderStepped:Connect(function()
     if lp.Character and lp.Character:FindFirstChild("HumanoidRootPart") then
-        local hrp = lp.Character.HumanoidRootPart
+        local char = lp.Character
+        local hrp = char.HumanoidRootPart
+        local hum = char:FindFirstChildOfClass("Humanoid")
         local cam = workspace.CurrentCamera
         
+        -- 비행
         if FlyEnabled then
             local moveDir = Vector3.zero
             if uis:IsKeyDown("W") then moveDir += cam.CFrame.LookVector end
@@ -146,11 +149,55 @@ rs.RenderStepped:Connect(function()
             hrp.Velocity = moveDir * FlySpeed
         end
         
+        -- [[ 사지분해 댄스 스핀봇 핵심 ]]
         if SpinEnabled then
+            local t = tick()
+            -- 전체 회전
             hrp.CFrame *= CFrame.Angles(0, math.rad(SpinSpeed), 0)
+            
+            if hum then hum.PlatformStand = true end
+
+            -- 머리 (Neck) 분리 회전
+            local neck = char:FindFirstChild("Head") and char.Head:FindFirstChild("Neck")
+            if neck then neck.C0 = CFrame.new(0, 1 + math.sin(t*20)*0.5, 0) * CFrame.Angles(math.rad(t*900%360), math.rad(t*800%360), 0) end
+            
+            -- 허리 (Waist) 상체 분리 회전
+            local waist = char:FindFirstChild("UpperTorso") and char.UpperTorso:FindFirstChild("Waist")
+            if waist then waist.C0 = CFrame.new(0, 0.8 + math.sin(t*15)*0.7, 0) * CFrame.Angles(0, math.rad(t*1000%360), math.rad(math.sin(t*10)*40)) end
+
+            -- 팔 (Shoulders) 분리 회전
+            local rShoulder = char:FindFirstChild("RightUpperArm") and char.RightUpperArm:FindFirstChild("RightShoulder")
+            if rShoulder then rShoulder.C0 = CFrame.new(1.5 + math.cos(t*25)*0.5, 0.5, 0) * CFrame.Angles(math.rad(t*1200%360), 0, 0) end
+
+            local lShoulder = char:FindFirstChild("LeftUpperArm") and char.LeftUpperArm:FindFirstChild("LeftShoulder")
+            if lShoulder then lShoulder.C0 = CFrame.new(-1.5 - math.cos(t*25)*0.5, 0.5, 0) * CFrame.Angles(math.rad(t*1200%360), 0, 0) end
+
+            -- 다리 (Hips) 분리 회전
+            local rHip = char:FindFirstChild("RightUpperLeg") and char.RightUpperLeg:FindFirstChild("RightHip")
+            if rHip then rHip.C0 = CFrame.new(0.5, -1 - math.sin(t*30)*0.5, 0) * CFrame.Angles(math.rad(t*1500%360), 0, 0) end
+
+            local lHip = char:FindFirstChild("LeftUpperLeg") and char.LeftUpperLeg:FindFirstChild("LeftHip")
+            if lHip then lHip.C0 = CFrame.new(-0.5, -1 - math.sin(t*30)*0.5, 0) * CFrame.Angles(math.rad(t*1500%360), 0, 0) end
+        else
+            -- 스핀 해제 시 원래대로 복구
+            if hum and hum.PlatformStand then 
+                hum.PlatformStand = false 
+                local neck = char:FindFirstChild("Head") and char.Head:FindFirstChild("Neck")
+                if neck then neck.C0 = CFrame.new(0, 1, 0) * CFrame.Angles(math.rad(-90), 0, math.rad(180)) end
+                local waist = char:FindFirstChild("UpperTorso") and char.UpperTorso:FindFirstChild("Waist")
+                if waist then waist.C0 = CFrame.new(0, 0.8, 0) end
+                local rs = char:FindFirstChild("RightUpperArm") and char.RightUpperArm:FindFirstChild("RightShoulder")
+                if rs then rs.C0 = CFrame.new(1.5, 0.5, 0) end
+                local ls = char:FindFirstChild("LeftUpperArm") and char.LeftUpperArm:FindFirstChild("LeftShoulder")
+                if ls then ls.C0 = CFrame.new(-1.5, 0.5, 0) end
+                local rh = char:FindFirstChild("RightUpperLeg") and char.RightUpperLeg:FindFirstChild("RightHip")
+                if rh then rh.C0 = CFrame.new(0.5, -1, 0) end
+                local lh = char:FindFirstChild("LeftUpperLeg") and char.LeftUpperLeg:FindFirstChild("LeftHip")
+                if lh then lh.C0 = CFrame.new(-0.5, -1, 0) end
+            end
         end
 
-        -- 자동 획득 (0.5초마다 체크하여 렉 방지)
+        -- 자동 획득
         if tick() % 0.5 < 0.03 then
             for _, obj in pairs(workspace:GetChildren()) do
                 if obj.Name == "_drop" and obj:IsA("BasePart") then
@@ -162,4 +209,4 @@ rs.RenderStepped:Connect(function()
     end
 end)
 
-Fluent:Notify({ Title = "GPDMD Rivals", Content = "에임봇 & 사일런트 에임 로드 완료!", Duration = 5 })
+Fluent:Notify({ Title = "GPDMD Rivals", Content = "사지분해 댄스 스핀 활성화!", Duration = 5 })
